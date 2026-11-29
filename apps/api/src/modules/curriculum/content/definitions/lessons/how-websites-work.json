@@ -1,0 +1,313 @@
+{
+    "id": "lesson-how-websites-work",
+    "slug": "how-websites-work",
+    "title": "How Websites Work",
+    "summary": "Understand what websites are, how HTML, CSS, and JavaScript work together, and how browsers display webpages.",
+    "order": 1,
+    "worldId": "world-frontend-foundations",
+    "moduleId": "module-understanding-the-web",
+    "contentVersion": "1.0.0",
+    "difficulty": "beginner",
+    "estimatedMinutes": 8,
+    "learningObjectives": [
+        "Explain what a website is.",
+        "Identify the basic roles of HTML, CSS, and JavaScript.",
+        "Explain how a browser displays a webpage.",
+        "Match HTML, CSS, and JavaScript with their respective purposes."
+    ],
+    "prerequisiteLessonIds": [],
+    "status": "draft",
+    "steps": [
+        {
+            "id": "welcome",
+            "type": "intro",
+            "title": "Welcome to the World of Websites!",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "text": "Have you ever watched a video on YouTube, searched something on Google, or purchased something online? You were using a website!"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "In this lesson, we will discover how websites work and meet the three technologies that help us build them: HTML, CSS, and JavaScript."
+                },
+                {
+                    "type": "callout",
+                    "variant": "info",
+                    "text": "Don't worry if you have never written code before. We will start from the very beginning."
+                }
+            ],
+            "completion": {
+                "mode": "continue"
+            }
+        },
+        {
+            "id": "what-is-website",
+            "type": "explanation",
+            "title": "What Is a Website?",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "text": "A website is a collection of related webpages that we can access through the internet using a web browser."
+                },
+                {
+                    "type": "paragraph",
+                    "text": "Websites can help us learn, communicate, shop, watch videos, play games, and much more."
+                },
+                {
+                    "type": "heading",
+                    "level": "h3",
+                    "text": "Examples of Websites"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "Google helps us search for information. YouTube allows us to watch and share videos. Online shopping websites allow us to explore products and purchase them."
+                },
+                {
+                    "type": "callout",
+                    "variant": "tip",
+                    "text": "A webpage is a single page, while a website usually contains multiple related webpages."
+                }
+            ],
+            "completion": {
+                "mode": "continue"
+            }
+        },
+        {
+            "id": "three-technologies",
+            "type": "explanation",
+            "title": "Meet the Three Technologies",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "text": "Most websites use three important frontend technologies. Each one has a different responsibility."
+                },
+                {
+                    "type": "heading",
+                    "level": "h3",
+                    "text": "HTML — Structure"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "HTML creates the structure and content of a webpage. It tells the browser what elements exist, such as headings, paragraphs, images, and buttons."
+                },
+                {
+                    "type": "heading",
+                    "level": "h3",
+                    "text": "CSS — Appearance"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "CSS controls how webpage elements look. It can change colours, fonts, spacing, sizes, and layouts."
+                },
+                {
+                    "type": "heading",
+                    "level": "h3",
+                    "text": "JavaScript — Behaviour"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "JavaScript makes webpages interactive. It can respond to clicks, validate forms, update content, and perform many other actions."
+                },
+                {
+                    "type": "callout",
+                    "variant": "info",
+                    "text": "HTML creates the structure, CSS styles it, and JavaScript makes it interactive."
+                }
+            ],
+            "completion": {
+                "mode": "continue"
+            }
+        },
+        {
+            "id": "house-analogy",
+            "type": "explanation",
+            "title": "Think of a Website Like a House",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "text": "Imagine building a house. HTML, CSS, and JavaScript have different jobs, just like the parts of a house."
+                },
+                {
+                    "type": "heading",
+                    "level": "h3",
+                    "text": "HTML — The Structure"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "Walls, rooms, doors, and the basic structure of the house are like HTML."
+                },
+                {
+                    "type": "heading",
+                    "level": "h3",
+                    "text": "CSS — The Decoration"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "Paint, colours, furniture arrangement, and decoration are like CSS."
+                },
+                {
+                    "type": "heading",
+                    "level": "h3",
+                    "text": "JavaScript — The Controls"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "Lights, switches, automatic doors, and other interactive features are like JavaScript."
+                },
+                {
+                    "type": "callout",
+                    "variant": "tip",
+                    "text": "Remember: Structure → HTML, Style → CSS, Behaviour → JavaScript."
+                }
+            ],
+            "completion": {
+                "mode": "continue"
+            }
+        },
+        {
+            "id": "browser-explained",
+            "type": "explanation",
+            "title": "How Does a Browser Display a Website?",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "text": "A web browser is an application that allows us to access and view websites. Google Chrome, Firefox, Microsoft Edge, and Safari are examples of web browsers."
+                },
+                {
+                    "type": "paragraph",
+                    "text": "When a browser receives the files that make up a webpage, it processes the HTML, CSS, and JavaScript to display the page and make it work."
+                },
+                {
+                    "type": "heading",
+                    "level": "h3",
+                    "text": "The Basic Process"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "HTML provides the webpage structure. CSS determines its appearance. JavaScript adds behaviour and interactions. The browser processes these technologies and displays the resulting webpage."
+                },
+                {
+                    "type": "callout",
+                    "variant": "info",
+                    "text": "The browser is the application that displays and runs the frontend code of a website."
+                }
+            ],
+            "completion": {
+                "mode": "continue"
+            }
+        },
+        {
+            "id": "technology-question",
+            "type": "single_choice",
+            "title": "Test Your Understanding",
+            "prompt": "Which technology is responsible for the structure and content of a webpage?",
+            "options": [
+                {
+                    "id": "option-css",
+                    "label": "CSS"
+                },
+                {
+                    "id": "option-javascript",
+                    "label": "JavaScript"
+                },
+                {
+                    "id": "option-html",
+                    "label": "HTML"
+                },
+                {
+                    "id": "option-browser",
+                    "label": "Web Browser"
+                }
+            ],
+            "answerKey": "option-html",
+            "feedback": {
+                "correct": "Correct! HTML defines the structure and content of a webpage.",
+                "incorrect": "Not quite! Remember that HTML defines the structure and content of a webpage."
+            },
+            "retryPolicy": {
+                "allowed": true
+            },
+            "completion": {
+                "mode": "correct_answer"
+            }
+        },
+        {
+            "id": "style-fill-blank",
+            "type": "fill_blank_options",
+            "title": "Complete the Sentence",
+            "prompt": "_____ controls the appearance and styling of a webpage.",
+            "options": [
+                {
+                    "id": "option-html",
+                    "label": "HTML"
+                },
+                {
+                    "id": "option-css",
+                    "label": "CSS"
+                },
+                {
+                    "id": "option-javascript",
+                    "label": "JavaScript"
+                }
+            ],
+            "answerKey": "option-css",
+            "feedback": {
+                "correct": "Exactly! CSS controls colours, fonts, spacing, layouts, and other visual styles.",
+                "incorrect": "Think about the technology used to control colours, fonts, spacing, and layouts."
+            },
+            "completion": {
+                "mode": "correct_answer"
+            }
+        },
+        {
+            "id": "lesson-recap",
+            "type": "tip",
+            "title": "Your First Web Development Recap",
+            "content": [
+                {
+                    "type": "heading",
+                    "level": "h3",
+                    "text": "Remember These Four Things"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "HTML → Structure and content"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "CSS → Appearance and styling"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "JavaScript → Behaviour and interaction"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "Browser → Processes frontend code and displays the webpage"
+                },
+                {
+                    "type": "callout",
+                    "variant": "success",
+                    "text": "Congratulations! You now understand the basic technologies behind websites. This is your first step into web development!"
+                }
+            ],
+            "completion": {
+                "mode": "continue"
+            }
+        }
+    ],
+    "completionRequirements": {
+        "requiredStepIds": [
+            "welcome",
+            "what-is-website",
+            "three-technologies",
+            "house-analogy",
+            "browser-explained",
+            "technology-question",
+            "style-fill-blank",
+            "lesson-recap"
+        ],
+        "codingChallengeMustPass": false
+    }
+}

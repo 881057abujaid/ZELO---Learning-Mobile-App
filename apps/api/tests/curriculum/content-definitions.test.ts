@@ -5,6 +5,7 @@ import { resolve } from "node:path";
 import { curriculumSchema } from "../../src/modules/curriculum/content/curriculum.schema";
 import { worldSchema } from "../../src/modules/curriculum/content/world.schema";
 import { moduleSchema } from "../../src/modules/curriculum/content/module.schema";
+import { lessonSchema } from "../../src/modules/curriculum/content/lesson.schema";
 
 import {
     validateCurriculumIntegrity,
@@ -37,6 +38,16 @@ const understandingTheWebModule = JSON.parse(
         resolve(
             definitionsDirectory,
             "modules/understanding-the-web.json",
+        ),
+        "utf-8",
+    ),
+);
+
+const howWebsitesWorkLesson = JSON.parse(
+    readFileSync(
+        resolve(
+            definitionsDirectory,
+            "lessons/how-websites-work.json",
         ),
         "utf-8",
     ),
@@ -124,6 +135,52 @@ describe("Initial Curriculum Content Definitions", () => {
 
             expect(result.valid).toBe(true);
             expect(result.issues).toEqual([]);
+        });
+    });
+
+    describe("How Websites Work Lesson Definition", () => {
+        it("should contain valid lesson data", () => {
+            const result = lessonSchema.safeParse(
+                howWebsitesWorkLesson,
+            );
+
+            expect(result.success).toBe(true);
+        });
+
+        it("should use the expected lesson ID", () => {
+            expect(howWebsitesWorkLesson.id).toBe(
+                "lesson-how-websites-work",
+            );
+        });
+
+        it("should belong to Frontend Foundations World", () => {
+            expect(howWebsitesWorkLesson.worldId).toBe(
+                "world-frontend-foundations",
+            );
+        });
+
+        it("should belong to Understanding the Web Module", () => {
+            expect(howWebsitesWorkLesson.moduleId).toBe(
+                "module-understanding-the-web",
+            );
+        });
+
+        it("should be the first lesson in its module", () => {
+            expect(howWebsitesWorkLesson.order).toBe(1);
+        });
+
+        it("should remain in draft status", () => {
+            expect(howWebsitesWorkLesson.status).toBe("draft");
+        });
+
+        it("should contain learning objectives", () => {
+            expect(
+                howWebsitesWorkLesson.learningObjectives.length,
+            ).toBeGreaterThan(0);
+        });
+
+        it("should contain lesson steps", () => {
+            expect(howWebsitesWorkLesson.steps.length).toBeGreaterThan(0);
         });
     });
 });
