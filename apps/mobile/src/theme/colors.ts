@@ -5,7 +5,7 @@
  */
 export const colors = {
     // Brand
-    primary: "#7357E8",
+    primary: "#6B4DE6",
     primaryPressed: "#5F43D2",
     primarySoft: "#F0EDFF",
     primaryTint: "#F7F5FF",
@@ -24,14 +24,14 @@ export const colors = {
     // Text
     textPrimary: "#201447",
     textSecondary: "#626080",
-    textMuted: "#85819A",
+    textMuted: "#6F6985",
     textInverse: "#FFFFFF",
 
     // Borders and inputs
     border: "#E3DFF2",
     borderStrong: "#C9C1E8",
     inputBackground: "#FFFFFF",
-    inputPlaceholder: "#918CA8",
+    inputPlaceholder: "#6F6985",
 
     // Feedback
     success: "#168653",

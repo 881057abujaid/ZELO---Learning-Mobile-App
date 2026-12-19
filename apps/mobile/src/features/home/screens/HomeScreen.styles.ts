@@ -2,7 +2,6 @@ import { StyleSheet } from "react-native";
 
 import {
     colors,
-    spacing,
     radius,
     typography,
 } from "../../../theme";
