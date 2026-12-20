@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
         borderColor: colors.success,
     },
     message: {
-        color: colors.success,
+        color: colors.textPrimary,
         fontFamily: typography.family.bodyMedium,
         fontSize: typography.size.md,
         lineHeight: typography.lineHeight.md,
