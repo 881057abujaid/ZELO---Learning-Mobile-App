@@ -3,6 +3,7 @@ import { StyleSheet } from "react-native";
 import { colors } from "../../theme/colors";
 import { spacing } from "../../theme/spacing";
 import { typography } from "../../theme/typography";
+import { radius } from "../../theme/shape";
 
 export const styles = StyleSheet.create({
     button: {
@@ -13,7 +14,7 @@ export const styles = StyleSheet.create({
         justifyContent: "center",
         gap: spacing.sm,
         borderWidth: 1,
-        borderRadius: 16,
+        borderRadius: radius.md,
     },
 
     primary: {
