@@ -432,6 +432,86 @@ The final decision on whether all activity attempts are persisted must be made b
 
 ## 9. Coding Challenge Contracts
 
+### List published challenges
+
+`GET /api/v1/challenges`
+
+Returns the complete collection of published coding challenges available to the authenticated learner.
+
+The response must include learner-specific challenge status calculated by the backend.
+
+Example response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "challenges": [
+      {
+        "id": "html-first-heading",
+        "title": "Create Your First Heading",
+        "description": "Practice creating headings using HTML.",
+        "language": "html",
+        "difficulty": "beginner",
+        "status": "available",
+        "worldId": "frontend-foundations",
+        "moduleId": "html-module-001",
+        "order": 1
+      },
+      {
+        "id": "html-first-paragraph",
+        "title": "Create Your First Paragraph",
+        "description": "Practice displaying paragraph content.",
+        "language": "html",
+        "difficulty": "beginner",
+        "status": "locked",
+        "worldId": "frontend-foundations",
+        "moduleId": "html-module-001",
+        "order": 2
+      },
+      {
+        "id": "standalone-html-practice",
+        "title": "HTML Practice Challenge",
+        "description": "Apply your HTML knowledge.",
+        "language": "html",
+        "difficulty": "beginner",
+        "status": "available",
+        "worldId": null,
+        "moduleId": null,
+        "order": 1
+      }
+    ]
+  }
+}
+```
+
+The example values are illustrative.
+
+**Collection requirements:**
+
+- Return published challenges only.
+- Exclude draft, review, and archived challenges.
+- Calculate learner status on the backend.
+- A challenge can be marked `completed` only after its trusted evaluator confirms a passing result.
+- A challenge must not be marked completed merely because the learner ran their code.
+- Locked challenges must remain identifiable but must not be attemptable.
+- Do not expose hidden tests, expected solutions, private evaluation rules, or authoring-only metadata.
+
+**Ordering requirements:**
+
+Challenges must follow this stable ordering:
+
+1. World order.
+2. Module order within each world.
+3. Challenge order within each module.
+4. Standalone challenges after all curriculum-linked challenges.
+
+Standalone challenges must not require artificial world or module associations.
+
+**Pagination:**
+
+Pagination is not required for the initial MVP challenge collection. The endpoint returns the complete published collection using the ordering rules above. Pagination may be introduced later if the collection grows enough to justify it.
+
 ### Retrieve a challenge
 
 `GET /api/v1/challenges/:challengeId`

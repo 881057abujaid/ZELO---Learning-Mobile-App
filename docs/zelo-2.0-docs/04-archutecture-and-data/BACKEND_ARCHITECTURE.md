@@ -206,6 +206,23 @@ The app may save local UI state for responsiveness, but local state alone must n
 | POST   | `/api/v1/challenges/:challengeId/run`    | Run or preview code                              |
 | POST   | `/api/v1/challenges/:challengeId/submit` | Evaluate a submission                            |
 
+### Challenge collection behaviour
+
+The `GET /api/v1/challenges` endpoint returns all published challenges with learner-specific availability status.
+
+The backend must:
+
+- Exclude unpublished and archived challenges.
+- Calculate `available`, `in_progress`, `completed`, or `locked` status using authoritative learner progress and prerequisite rules.
+- Mark a challenge completed only after a trusted evaluator confirms a passing result.
+- Preserve stable ordering by world, module, and challenge order.
+- Return standalone challenges after curriculum-linked challenges.
+- Avoid pagination for the initial MVP collection.
+
+The collection response must follow the standard API response envelope defined in API_DATA_CONTRACTS.md.
+
+Challenge availability and completion must never be determined solely by client-provided state.
+
 ### Submission contract
 
 A submission request may include:
