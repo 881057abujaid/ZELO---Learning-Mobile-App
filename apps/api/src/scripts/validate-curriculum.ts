@@ -19,8 +19,16 @@ import {
     validateCurriculumIntegrity,
 } from "../modules/curriculum/content/curriculum.integrity.validator.js";
 
+import {
+    loadChallengesFromDirectory,
+} from "../modules/challenges/content/challenge.loader.js";
+
+import {
+    validateChallengeIntegrity,
+} from "../modules/challenges/content/challenge.integrity.validator.js";
+
 async function validateCurriculumContent(): Promise<void> {
-    console.log("Starting curriculum content validation...\n");
+    console.log("Starting curriculum and challenge content validation...\n");
 
     const definitionsDirectory = resolve(
         process.cwd(),
@@ -54,52 +62,86 @@ async function validateCurriculumContent(): Promise<void> {
         return;
     }
 
-    // 2. Load and validate all content definitions
-    const [worlds, modules, lessons] = await Promise.all([
+    // 2. Load all content definitions
+    const [
+        worlds,
+        modules,
+        lessons,
+        challenges,
+    ] = await Promise.all([
         loadWorldsFromDirectory(),
         loadModulesFromDirectory(),
         loadLessonsFromDirectory(),
+        loadChallengesFromDirectory(),
     ]);
 
     console.log(`Curriculum: ${curriculumResult.data.id}`);
     console.log(`Worlds loaded: ${worlds.length}`);
     console.log(`Modules loaded: ${modules.length}`);
-    console.log(`Lessons loaded: ${lessons.length}\n`);
+    console.log(`Lessons loaded: ${lessons.length}`);
+    console.log(`Challenges loaded: ${challenges.length}\n`);
 
     // 3. Validate curriculum integrity
-    const integrityResult = validateCurriculumIntegrity({
+    const curriculumIntegrityResult = validateCurriculumIntegrity({
         curriculum: curriculumResult.data,
         worlds,
         modules,
         lessons,
     });
 
-    if (!integrityResult.valid) {
+    if (!curriculumIntegrityResult.valid) {
         console.error("Curriculum integrity validation failed.\n");
 
-        for (const issue of integrityResult.issues) {
+        for (const issue of curriculumIntegrityResult.issues) {
             console.error(
                 `[${issue.code}] ${issue.message}`,
             );
         }
 
         console.error(
-            `\nTotal issues found: ${integrityResult.issues.length}`,
+            `\nTotal issues found: ${curriculumIntegrityResult.issues.length}`,
         );
 
         process.exitCode = 1;
         return;
     }
 
+    // 4. Validate challenge integrity
+    const challengeIntegrityResult = validateChallengeIntegrity({
+        challenges,
+        worlds,
+        modules,
+        lessons,
+    });
+
+    if (!challengeIntegrityResult.valid) {
+        console.error("Challenge integrity validation failed.\n");
+
+        for (const issue of challengeIntegrityResult.issues) {
+            console.error(
+                `[${issue.code}] ${issue.message}`,
+            );
+        }
+
+        console.error(
+            `\nTotal issues found: ${challengeIntegrityResult.issues.length}`,
+        );
+
+        process.exitCode = 1;
+        return;
+    }
+
+    // 5. Validation summary
     console.log("Curriculum schema validation: PASSED");
     console.log("Content schema validation: PASSED");
     console.log("Curriculum integrity validation: PASSED");
+    console.log("Challenge integrity validation: PASSED");
 
-    console.log("\nAll curriculum content is valid.");
+    console.log("\nAll curriculum and challenge content is valid.");
 }
 
 validateCurriculumContent().catch((error: unknown) => {
-    console.error("\nCurriculum validation failed.");
+    console.error("\nContent validation failed.");
 
     if (error instanceof Error) {
         console.error(error.message);
