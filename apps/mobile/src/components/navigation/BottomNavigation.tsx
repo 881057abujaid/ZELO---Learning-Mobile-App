@@ -67,7 +67,7 @@ export function BottomNavigation({
 
                             router.replace(tab.route);
                         }}
-                        disabled={isDisabled || isActive}
+                        disabled={isDisabled}
                         accessibilityRole="tab"
                         accessibilityState={{
                             selected: isActive,
