@@ -91,6 +91,11 @@ const completionCriteriaSchema = z.object({
 export const challengeSchema = z.object({
     id: contentIdSchema,
 
+    order: z
+        .number()
+        .int()
+        .positive("Challenge order must be a positive integer."),
+
     title: z
         .string()
         .trim()

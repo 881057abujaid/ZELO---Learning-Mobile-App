@@ -4,6 +4,8 @@ import { challengeSchema } from "../../src/modules/challenges/content/challenge.
 const validChallenge = {
     id: "html-first-heading",
 
+    order: 1,
+
     title: "Create Your First Heading",
 
     instructions: "Create a heading using HTML.",
@@ -261,6 +263,33 @@ describe("challengeSchema", () => {
             const result = challengeSchema.safeParse({
                 ...validChallenge,
                 unexpectedField: true,
+            });
+
+            expect(result.success).toBe(false);
+        });
+
+        it("rejects zero challenge order", () => {
+            const result = challengeSchema.safeParse({
+                ...validChallenge,
+                order: 0,
+            });
+
+            expect(result.success).toBe(false);
+        });
+
+        it("rejects negative challenge order", () => {
+            const result = challengeSchema.safeParse({
+                ...validChallenge,
+                order: -1,
+            });
+
+            expect(result.success).toBe(false);
+        });
+
+        it("rejects decimal challenge order", () => {
+            const result = challengeSchema.safeParse({
+                ...validChallenge,
+                order: 1.5,
             });
 
             expect(result.success).toBe(false);
