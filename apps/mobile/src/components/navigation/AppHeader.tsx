@@ -83,7 +83,9 @@ export function AppHeader({
                 {showSearch && (
                     <Pressable
                         style={styles.headerIconButton}
+                        accessibilityRole="button"
                         accessibilityLabel="Search"
+                        accessibilityState={{ disabled: true }}
                         disabled
                     >
                         <Ionicons
@@ -99,7 +101,9 @@ export function AppHeader({
                 {showNotifications && (
                     <Pressable
                         style={styles.headerIconButton}
+                        accessibilityRole="button"
                         accessibilityLabel="Notifications"
+                        accessibilityState={{ disabled: true }}
                         disabled
                     >
                         <Ionicons
@@ -108,7 +112,10 @@ export function AppHeader({
                             color={colors.textPrimary}
                         />
 
-                        <View style={styles.notificationDot} />
+                        <View
+                            style={styles.notificationDot}
+                            accessible={false}
+                        />
                     </Pressable>
                 )}
 
@@ -118,7 +125,9 @@ export function AppHeader({
                     <Pressable
                         style={styles.profileButton}
                         onPress={() => router.push("/avatar")}
+                        accessibilityRole="button"
                         accessibilityLabel="Open profile"
+                        accessibilityState={{ disabled: false }}
                     >
                         <View style={styles.avatar}>
                             {avatarKey && avatarImages[avatarKey] ? (
@@ -126,9 +135,13 @@ export function AppHeader({
                                     source={avatarImages[avatarKey]}
                                     style={styles.avatarImage}
                                     resizeMode="contain"
+                                    accessible={false}
                                 />
                             ) : (
-                                <Text style={styles.avatarText}>
+                                <Text
+                                    style={styles.avatarText}
+                                    accessible={false}
+                                >
                                     {initial}
                                 </Text>
                             )}

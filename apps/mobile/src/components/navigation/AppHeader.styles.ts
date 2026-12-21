@@ -14,11 +14,9 @@ export const appHeaderStyles = StyleSheet.create({
 
     header: {
         minHeight: 68,
-
         flexDirection: "row",
         alignItems: "center",
         justifyContent: "space-between",
-
         marginBottom: 20,
     },
 
@@ -49,16 +47,12 @@ export const appHeaderStyles = StyleSheet.create({
     ========================================= */
 
     headerIconButton: {
-        width: 42,
-        height: 42,
-
+        width: 44,
+        height: 44,
         borderRadius: radius.full,
-
         backgroundColor: "#F1EEFF",
-
         alignItems: "center",
         justifyContent: "center",
-
         position: "relative",
     },
 
@@ -69,15 +63,11 @@ export const appHeaderStyles = StyleSheet.create({
 
     notificationDot: {
         position: "absolute",
-
         top: 7,
         right: 7,
-
         width: 8,
         height: 8,
-
         borderRadius: radius.full,
-
         backgroundColor: "#FF4966",
     },
 
@@ -99,14 +89,10 @@ export const appHeaderStyles = StyleSheet.create({
     avatar: {
         width: 45,
         height: 45,
-
         borderRadius: radius.full,
-
         backgroundColor: "#DED2FF",
-
         borderWidth: 2,
         borderColor: "#FFFFFF",
-
         alignItems: "center",
         justifyContent: "center",
     },
@@ -130,8 +116,6 @@ export const appHeaderStyles = StyleSheet.create({
     avatarImage: {
         width: "100%",
         height: "100%",
-
         borderRadius: radius.full,
     },
-
 });
