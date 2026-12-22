@@ -581,17 +581,36 @@ Example response:
 
 ```json
 {
+  "success": true,
   "data": {
     "submissionId": "unique-submission-id",
-    "status": "PASSED",
-    "failureReason": null,
-    "feedback": "Your heading matches the required output.",
-    "challengeCompleted": true
+    "status": "QUEUED",
+    "failureReason": null
   }
 }
 ```
 
-For asynchronous evaluation, return `202 Accepted` with a job identifier and provide a defined way to retrieve its status.
+The formal submission endpoint returns HTTP 202 Accepted with the persistent submission identifier and QUEUED status. The client retrieves subsequent evaluation states through the submission status endpoint.
+
+### Submission status
+
+`GET /api/v1/challenge-submissions/:submissionId`
+
+The authenticated learner can retrieve the current status of their own submission.
+
+Example response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "submissionId": "unique-submission-id",
+    "status": "RUNNING",
+    "failureReason": null,
+    "resultSummary": null
+  }
+}
+```
 
 ### Evaluation statuses
 
@@ -698,7 +717,15 @@ Requirements:
 * Define how concurrent progress updates are reconciled.
 * Use transactions for related progress and reward writes.
 
-An idempotency key must be scoped to the authenticated user and relevant operation.
+### Formal Challenge Submission Idempotency
+
+Every formal challenge submission must have a unique submission identity.
+
+- Retrying the same submission request must not create duplicate evaluation attempts.
+- Reuse of the same submission identity with a different request payload must be rejected.
+- Every intentional retry after a completed or failed attempt must create a new submission attempt.
+- Submission identity and idempotency must be enforced on the server and supported by database uniqueness constraints.
+- The exact idempotency key mechanism, format, scope and retention policy remain implementation details to be defined.
 
 ## 14. API Security Requirements
 

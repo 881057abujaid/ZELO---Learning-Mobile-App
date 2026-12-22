@@ -193,6 +193,16 @@ Expected behaviour:
 
 A learner may run code several times before submitting it.
 
+### Approved MVP Behaviour
+
+Run and Submit are separate operations.
+
+Run is an execution or preview operation. It does not create a formal evaluation attempt, establish challenge completion or grant completion XP.
+
+Submit creates a persistent formal evaluation attempt. The exact submitted sourceCode snapshot must be stored and evaluated by the trusted evaluator.
+
+Formal submissions use asynchronous evaluation.
+
 ---
 
 ## 7. Test Case Types
@@ -418,6 +428,25 @@ For asynchronous evaluation:
 
 The client should not repeatedly create new jobs simply because a status request was delayed.
 
+### Approved MVP Evaluation Flow
+
+Formal challenge submissions must use asynchronous evaluation.
+
+1. The API creates a persistent submission record with QUEUED status.
+2. A background worker processes the submission.
+3. The worker transitions the submission to RUNNING.
+4. The evaluator processes the exact stored sourceCode snapshot.
+5. The evaluation finishes with PASSED, FAILED or SYSTEM_ERROR.
+6. The client retrieves the current status using the submission identifier.
+
+Every formal submission must have a stable unique submission identity.
+
+A retry of the same request must not create a duplicate evaluation attempt. An intentional new attempt must use a new submission identity.
+
+The system must prevent repeated status retrieval or repeated result processing from issuing duplicate rewards.
+
+Queue technology, worker recovery strategy, polling intervals and retry backoff remain implementation details to be defined.
+
 ---
 
 ## 14. Persistence and Reward Integration
@@ -433,6 +462,12 @@ Persisted records may include:
 * Creation and completion timestamps.
 
 Store only the code and result information needed for learning functionality, debugging, and the approved retention policy.
+
+- Preserve the exact sourceCode submitted for every formal evaluation attempt.
+- Evaluate the stored sourceCode snapshot rather than mutable learner draft content.
+- Preserve separate records for separate attempts.
+- Store only the information required for learning functionality and approved operational needs.
+- Submission retention duration remains TBD and must follow an approved privacy and data-retention policy.
 
 ### Reward rules
 

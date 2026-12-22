@@ -368,6 +368,92 @@ Separating technical failure reasons preserves useful debugging information with
 
 Revisit this decision when asynchronous cancellation or additional evaluation lifecycle states become necessary.
 
+## TD-16 — Unique Formal Submission Identity
+
+**Status:** Accepted
+
+Every formal challenge submission must have a unique submission identity.
+
+- Retrying the same request must not create duplicate attempts.
+- Reusing an identity with a different payload must be rejected.
+- Intentional retries create new submission attempts.
+- Exact idempotency mechanism and retention details remain to be defined.
+
+**Rationale:** Prevent duplicate evaluation attempts while preserving intentional retry history.
+
+---
+
+## TD-17 — Run and Submit Separation
+
+**Status:** Accepted
+
+Run and Submit are separate operations.
+
+- Run is for experimentation and preview.
+- Run does not create a formal evaluation attempt or grant completion XP.
+- Submit creates a persistent formal evaluation attempt.
+- Only a trusted passing evaluation can establish challenge completion.
+
+**Rationale:** Separate experimentation from authoritative assessment.
+
+---
+
+## TD-18 — Asynchronous Formal Evaluation
+
+**Status:** Accepted
+
+Formal challenge submissions use asynchronous evaluation.
+
+- API creates a persistent QUEUED submission.
+- Worker processes the submission and transitions it to RUNNING.
+- Evaluation ends in PASSED, FAILED or SYSTEM_ERROR.
+- Client retrieves evaluation status through a status retrieval endpoint.
+
+Queue technology, worker recovery and polling configuration remain deferred implementation details.
+
+**Rationale:** Prevent long-running code evaluation from blocking the main API process.
+
+---
+
+## TD-19 — Persistent Submission Records
+
+**Status:** Accepted
+
+Every formal submission must be persisted.
+
+Each record must preserve:
+
+- User and challenge references.
+- Exact challenge content version.
+- Exact submitted sourceCode snapshot.
+- Evaluation status and technical failure reason.
+- Learner-safe result summary.
+- Relevant lifecycle timestamps.
+
+Separate attempts must remain separate records.
+
+Submission retention duration remains subject to an approved privacy and data-retention policy.
+
+**Rationale:** Preserve reliable evaluation history and ensure asynchronous evaluation uses the exact submitted code.
+
+---
+
+## TD-20 — Provider-Agnostic CodeRunner
+
+**Status:** Accepted
+
+ZELO must use a provider-agnostic isolated CodeRunner abstraction.
+
+- Learner code must never execute inside the trusted API process.
+- Execution must use an isolated environment.
+- Network access is disabled by default.
+- Strict resource limits must be enforced.
+- Production secrets and application database access must not be available to learner code.
+
+The actual execution provider remains deferred.
+
+**Rationale:** Maintain execution security and allow the runner provider to change without redesigning the challenge evaluation domain.
+
 ---
 
 ## 5. Decision Dependencies

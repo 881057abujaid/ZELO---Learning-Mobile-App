@@ -370,10 +370,25 @@ Records an evaluation attempt.
 | `userId`         | Learner reference                                  |
 | `challengeId`    | Challenge reference                                |
 | `contentVersion` | Evaluated challenge version                        |
-| `status`         | Queued, Running, Passed, Failed or Execution Error |
+| `sourceCode`     | Exact snapshot of the learner's submitted code |
+| `status`         | QUEUED, RUNNING, PASSED, FAILED or SYSTEM_ERROR |
+| `failureReason`  | Nullable technical failure reason |
 | `resultSummary`  | Learner-safe result                                |
 | `createdAt`      | Submission timestamp                               |
+| `startedAt`      | Evaluation completion timestamp, nullable |
 | `completedAt`    | Evaluation completion timestamp, nullable          |
+
+### Submission Persistence Rules
+
+- Every formal submission creates a persistent ChallengeSubmission record.
+- The submitted sourceCode must be stored as a snapshot.
+- The asynchronous evaluator must evaluate the exact sourceCode snapshot associated with that submission.
+- Subsequent edits to a learner's draft must not modify an existing submission.
+- Every intentional retry creates a separate submission record.
+- Submission history must be preserved.
+- Hidden tests, private evaluator configuration and sensitive runner output must never be exposed to learners.
+- Submission retention duration remains subject to an explicitly approved privacy and data-retention policy.
+- A submission result alone must not automatically grant XP or establish lesson completion. The trusted progress and reward workflow must confirm the result.
 
 Submission records should not expose hidden tests, private reference solutions, sensitive runner output or internal infrastructure details.
 

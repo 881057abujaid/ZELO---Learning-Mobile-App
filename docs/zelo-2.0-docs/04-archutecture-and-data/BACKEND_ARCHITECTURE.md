@@ -206,6 +206,49 @@ The app may save local UI state for responsiveness, but local state alone must n
 | POST   | `/api/v1/challenges/:challengeId/run`    | Run or preview code                              |
 | POST   | `/api/v1/challenges/:challengeId/submit` | Evaluate a submission                            |
 
+### Asynchronous Evaluation Workflow
+
+Formal challenge submissions use asynchronous evaluation.
+
+1. The API authenticates the learner and validates the submission.
+2. The API verifies challenge access, content version and request limits.
+3. The API creates a persistent ChallengeSubmission record with QUEUED status.
+4. The submitted sourceCode snapshot is preserved with the submission.
+5. A background evaluation worker processes the submission.
+6. The worker transitions the evaluation to RUNNING.
+7. The worker dispatches learner code to the isolated CodeRunner.
+8. The trusted evaluator determines the final result.
+9. The submission is updated to PASSED, FAILED or SYSTEM_ERROR.
+10. The client retrieves the latest status through the submission status endpoint.
+11. Progress and reward eligibility are handled only after an authoritative passing result is persisted.
+
+
+### Run and Submit Separation
+
+Run:
+- Provides code execution or preview for experimentation.
+- Does not create a formal evaluation attempt.
+- Does not grant completion XP.
+- Does not establish challenge completion.
+
+Submit:
+- Creates a persistent formal evaluation attempt.
+- Stores the submitted sourceCode snapshot.
+- Uses trusted evaluation configuration.
+- Runs asynchronously through the evaluation workflow.
+- Can establish completion only after a trusted PASSED result is persisted.
+
+### CodeRunner Abstraction
+
+The backend must use a provider-agnostic CodeRunner abstraction.
+
+- Learner code must never execute inside the trusted API process.
+- CodeRunner must execute code in an isolated environment.
+- Network access must be disabled by default.
+- Execution must enforce strict resource limits.
+- The runner must not have access to production secrets or the application database.
+- The actual runner provider remains deferred.
+
 ### Challenge collection behaviour
 
 The `GET /api/v1/challenges` endpoint returns all published challenges with learner-specific availability status.
