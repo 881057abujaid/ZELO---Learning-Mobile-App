@@ -583,7 +583,8 @@ Example response:
 {
   "data": {
     "submissionId": "unique-submission-id",
-    "status": "passed",
+    "status": "PASSED",
+    "failureReason": null,
     "feedback": "Your heading matches the required output.",
     "challengeCompleted": true
   }
@@ -594,20 +595,33 @@ For asynchronous evaluation, return `202 Accepted` with a job identifier and pro
 
 ### Evaluation statuses
 
-Use the statuses defined in the code challenge evaluation specification, including:
+The MVP evaluation contract uses exactly five normalized statuses:
 
-* `QUEUED`
-* `RUNNING`
-* `PASSED`
-* `FAILED`
-* `COMPILE_ERROR`
-* `RUNTIME_ERROR`
-* `TIMEOUT`
-* `RESOURCE_LIMIT`
-* `SYSTEM_ERROR`
-* `CANCELLED`
+- `QUEUED`
+- `RUNNING`
+- `PASSED`
+- `FAILED`
+- `SYSTEM_ERROR`
 
-Map these consistently to learner-facing messages without exposing private infrastructure details.
+Technical execution failures must be represented separately using a `failureReason` field.
+
+Supported technical failure reasons:
+
+- `COMPILE_ERROR`
+- `RUNTIME_ERROR`
+- `TIMEOUT`
+- `RESOURCE_LIMIT`
+
+**Status handling rules:**
+
+1. Technical execution failures must return `SYSTEM_ERROR` with the appropriate `failureReason`.
+2. A learner solution that executes successfully but does not satisfy the required evaluation criteria must return `FAILED`.
+3. Only the trusted evaluator may return `PASSED`.
+4. A successful compilation or preview does not establish challenge completion.
+5. `SYSTEM_ERROR` must not mark a challenge as completed or award completion XP.
+6. `CANCELLED` is excluded from the MVP evaluation contract.
+
+Map normalized statuses consistently to learner-facing messages without exposing private infrastructure details.
 
 ## 10. XP, Rewards, and Quests
 

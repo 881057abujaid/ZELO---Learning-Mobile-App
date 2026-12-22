@@ -238,26 +238,54 @@ Hidden tests must not be used to enforce undocumented requirements.
 
 ## 8. Evaluation Result Model
 
-The evaluator should return a normalized result rather than exposing raw internal runtime details.
+The evaluator must return a normalized result rather than exposing raw internal runtime details.
 
-| Status           | Meaning                                                       |
-| ---------------- | ------------------------------------------------------------- |
-| `QUEUED`         | Evaluation has been accepted but has not started.             |
-| `RUNNING`        | Evaluation is in progress.                                    |
-| `PASSED`         | All required tests passed.                                    |
-| `FAILED`         | At least one required correctness test failed.                |
-| `COMPILE_ERROR`  | Code could not be compiled or parsed in the selected runtime. |
-| `RUNTIME_ERROR`  | Code failed during execution.                                 |
-| `TIMEOUT`        | Execution exceeded the permitted time.                        |
-| `RESOURCE_LIMIT` | Execution exceeded an approved resource limit.                |
-| `SYSTEM_ERROR`   | The evaluation infrastructure failed.                         |
-| `CANCELLED`      | The operation was cancelled under an approved policy.         |
+### 8.1 MVP Evaluation Statuses
 
-Not every language or evaluation mode needs every status.
+The following five statuses are the authoritative evaluation statuses for ZELO 2.0 MVP.
 
-A system failure must not be represented as a learner correctness failure.
+| Status | Meaning |
+|---|---|
+| `QUEUED` | Evaluation has been accepted but has not started. |
+| `RUNNING` | Evaluation is currently in progress. |
+| `PASSED` | All required evaluation tests passed. |
+| `FAILED` | The learner's solution did not satisfy the required evaluation criteria. |
+| `SYSTEM_ERROR` | The evaluation infrastructure could not complete the operation reliably. |
 
----
+### 8.2 Technical Failure Reasons
+
+Technical execution failures must be represented separately from the normalized evaluation status.
+
+Supported technical failure reasons:
+
+| Failure Reason | Meaning |
+|---|---|
+| `COMPILE_ERROR` | Code could not be compiled or parsed in the selected runtime. |
+| `RUNTIME_ERROR` | Code failed during execution. |
+| `TIMEOUT` | Execution exceeded the permitted time. |
+| `RESOURCE_LIMIT` | Execution exceeded an approved resource limit. |
+
+These values are diagnostic failure reasons, not independent evaluation statuses.
+
+### 8.3 Status and Failure Handling Rules
+
+- A technical execution failure must never be represented as a learner correctness failure.
+- Technical execution failures must use `SYSTEM_ERROR` as the normalized evaluation status and include the appropriate technical failure reason.
+- A learner solution that executes successfully but does not satisfy the required criteria must return `FAILED`.
+- Only a trusted evaluator may return `PASSED`.
+- A successful compilation or preview does not establish challenge completion.
+- `SYSTEM_ERROR` must not award completion XP or mark a challenge complete.
+- The learner's submitted code should be preserved where possible after an evaluation failure.
+
+### 8.4 MVP Scope
+
+The following status is excluded from the initial MVP evaluation contract:
+
+- `CANCELLED`
+
+Cancellation support may be introduced in a future release through an explicitly documented contract change.
+
+Future evaluation statuses must not be introduced without updating the authoritative decision record and relevant API contracts.
 
 ## 9. Output Comparison Rules
 

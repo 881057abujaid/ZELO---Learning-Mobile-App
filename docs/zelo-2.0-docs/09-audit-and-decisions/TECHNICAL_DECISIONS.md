@@ -319,6 +319,55 @@ All technical decisions must follow these principles:
 
 **Status:** Proposed.
 
+### TD-15 — Coding Challenge Evaluation Status Contract
+
+**Status:** Accepted
+
+**Decision:**
+
+ZELO 2.0 MVP will use exactly five normalized coding challenge evaluation statuses:
+
+- `QUEUED`
+- `RUNNING`
+- `PASSED`
+- `FAILED`
+- `SYSTEM_ERROR`
+
+Technical execution failures will be represented separately using a failure-reason field.
+
+Supported technical failure reasons:
+
+- `COMPILE_ERROR`
+- `RUNTIME_ERROR`
+- `TIMEOUT`
+- `RESOURCE_LIMIT`
+
+**Rules:**
+
+1. Technical execution failures must use `SYSTEM_ERROR` as their normalized evaluation status.
+2. Technical failure reasons must not be treated as independent evaluation statuses.
+3. A learner solution that executes but does not satisfy the required criteria receives `FAILED`.
+4. Only the trusted evaluator can establish `PASSED`.
+5. `SYSTEM_ERROR` must never establish challenge completion or award completion XP.
+6. `CANCELLED` is excluded from the MVP evaluation contract.
+
+**Rationale:**
+
+A consistent normalized status contract simplifies API responses, mobile UI state handling, persistence, and evaluation coordination.
+
+Separating technical failure reasons preserves useful debugging information without expanding the authoritative status model.
+
+**Consequences:**
+
+- Backend and mobile clients must use the same five-status contract.
+- Evaluation failure details must remain separate from the normalized status.
+- API response schemas and automated tests must enforce this distinction.
+- Future status changes require an explicit documented decision and contract update.
+
+**Review trigger:**
+
+Revisit this decision when asynchronous cancellation or additional evaluation lifecycle states become necessary.
+
 ---
 
 ## 5. Decision Dependencies
