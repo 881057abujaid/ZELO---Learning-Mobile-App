@@ -1,0 +1,26 @@
+{
+    "id": "html-first-heading",
+    "order": 1,
+    "title": "Create Your First HTML Heading",
+    "instructions": "Write an HTML heading using the h1 element. The heading must display the exact text: My First Webpage.",
+    "worldId": "world-frontend-foundations",
+    "moduleId": "module-understanding-the-web",
+    "lessonId": "lesson-how-websites-work",
+    "language": "html",
+    "runtime": "html-preview-v1",
+    "difficulty": "beginner",
+    "starterCode": "<!DOCTYPE html>\n<html>\n<head>\n    <title>My First Webpage</title>\n</head>\n<body>\n    <!-- Create your h1 heading here -->\n</body>\n</html>",
+    "expectedBehaviour": "The rendered webpage must display a level-one heading containing the exact text My First Webpage.",
+    "evaluationMode": "html_preview",
+    "testSuiteRef": "html-first-heading-v1",
+    "resourceLimits": {
+        "timeoutMs": 5000,
+        "memoryMb": 64,
+        "maxOutputBytes": 16384
+    },
+    "completionCriteria": {
+        "mode": "all_required_tests_pass"
+    },
+    "contentVersion": "1.0.0",
+    "status": "draft"
+}

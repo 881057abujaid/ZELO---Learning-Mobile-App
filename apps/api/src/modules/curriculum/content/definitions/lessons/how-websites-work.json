@@ -13,7 +13,8 @@
         "Explain what a website is.",
         "Identify the basic roles of HTML, CSS, and JavaScript.",
         "Explain how a browser displays a webpage.",
-        "Match HTML, CSS, and JavaScript with their respective purposes."
+        "Match HTML, CSS, and JavaScript with their respective purposes.",
+        "Create a simple HTML heading using an h1 element."
     ],
     "prerequisiteLessonIds": [],
     "status": "draft",
@@ -258,6 +259,39 @@
             },
             "completion": {
                 "mode": "correct_answer"
+            }
+        },
+        {
+            "id": "first-html-heading",
+            "type": "code_example",
+            "title": "Your First HTML Heading",
+            "content": [
+                {
+                    "type": "paragraph",
+                    "text": "HTML uses tags to define webpage elements. The h1 element represents an important heading."
+                },
+                {
+                    "type": "code",
+                    "language": "html",
+                    "source": "<h1>Welcome to ZELO!</h1>"
+                },
+                {
+                    "type": "paragraph",
+                    "text": "The opening tag is <h1> and the closing tag is </h1>. The text between them becomes the heading."
+                }
+            ],
+            "completion": {
+                "mode": "continue"
+            }
+        },
+        {
+            "id": "challenge-first-html-heading",
+            "type": "coding_challenge",
+            "title": "Create Your First HTML Heading",
+            "challengeId": "html-first-heading",
+            "prompt": "Create an HTML heading that displays My First Webpage using the h1 element.",
+            "completion": {
+                "mode": "challenge_passed"
             }
         },
         {
