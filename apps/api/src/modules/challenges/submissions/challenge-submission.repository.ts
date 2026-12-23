@@ -134,3 +134,70 @@ export async function createChallengeSubmission(
         throw error;
     }
 }
+
+interface ClaimQueuedSubmissionInput {
+    submissionId: string;
+    workerId: string;
+    leaseDurationMs: number;
+    now: Date;
+}
+
+const workerSubmissionSelect = {
+    id: true,
+    status: true,
+    startedAt: true,
+    leaseOwner: true,
+    leaseExpiresAt: true,
+    heartbeatAt: true,
+} satisfies Prisma.ChallengeSubmissionSelect;
+
+export async function claimQueuedChallengeSubmission(
+    input: ClaimQueuedSubmissionInput,
+) {
+    if (!input.workerId.trim()) {
+        throw new TypeError("Worker ID cannot be empty.");
+    }
+
+    if (
+        !Number.isSafeInteger(input.leaseDurationMs) ||
+        input.leaseDurationMs <= 0
+    ) {
+        throw new RangeError(
+            "Lease duration must be a positive safe integer.",
+        );
+    }
+
+    if (Number.isNaN(input.now.getTime())) {
+        throw new RangeError("Claim timestamp must be valid.");
+    }
+
+    const leaseExpiresAt = new Date(
+        input.now.getTime() + input.leaseDurationMs,
+    );
+
+    // Atomic compare-and-set: only one worker can claim QUEUED.
+    const claimResult = await prisma.challengeSubmission.updateMany({
+        where: {
+            id: input.submissionId,
+            status: "QUEUED",
+        },
+        data: {
+            status: "RUNNING",
+            startedAt: input.now,
+            leaseOwner: input.workerId,
+            leaseExpiresAt,
+            heartbeatAt: input.now,
+        },
+    });
+
+    if (claimResult.count !== 1) {
+        return null;
+    }
+
+    return prisma.challengeSubmission.findUnique({
+        where: {
+            id: input.submissionId,
+        },
+        select: workerSubmissionSelect,
+    });
+}
