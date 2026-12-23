@@ -607,3 +607,71 @@ export async function markOutboxEventDispatched(
         select: dispatchedOutboxEventSelect,
     });
 }
+
+interface MarkOutboxEventFailedInput {
+    eventId: string;
+    workerId: string;
+    now: Date;
+    errorMessage: string;
+}
+
+export async function markOutboxEventFailed(
+    input: MarkOutboxEventFailedInput,
+) {
+    if (!input.eventId.trim()) {
+        throw new TypeError(
+            "Outbox event ID cannot be empty.",
+        );
+    }
+
+    if (!input.workerId.trim()) {
+        throw new TypeError(
+            "Dispatcher ID cannot be empty.",
+        );
+    }
+
+    if (Number.isNaN(input.now.getTime())) {
+        throw new RangeError(
+            "Failure timestamp must be valid.",
+        );
+    }
+
+    if (!input.errorMessage.trim()) {
+        throw new TypeError(
+            "Failure message cannot be empty.",
+        );
+    }
+
+    // Only the current dispatcher with an active lease
+    // can record a failure.
+    const updateResult =
+        await prisma.evaluationOutbox.updateMany({
+            where: {
+                id: input.eventId,
+                dispatchedAt: null,
+                leaseOwner: input.workerId,
+                leaseExpiresAt: {
+                    gt: input.now,
+                },
+            },
+            data: {
+                attemptCount: {
+                    increment: 1,
+                },
+                lastError: input.errorMessage,
+                leaseOwner: null,
+                leaseExpiresAt: null,
+            },
+        });
+
+    if (updateResult.count !== 1) {
+        return null;
+    }
+
+    return prisma.evaluationOutbox.findUnique({
+        where: {
+            id: input.eventId,
+        },
+        select: dispatchedOutboxEventSelect,
+    });
+}
