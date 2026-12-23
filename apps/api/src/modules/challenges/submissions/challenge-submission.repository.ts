@@ -261,3 +261,69 @@ export async function heartbeatChallengeSubmission(
         select: workerSubmissionSelect,
     });
 }
+
+interface RecoverExpiredSubmissionInput {
+    submissionId: string;
+    now: Date;
+}
+
+export async function recoverExpiredChallengeSubmission(
+    input: RecoverExpiredSubmissionInput,
+) {
+    if (Number.isNaN(input.now.getTime())) {
+        throw new RangeError(
+            "Recovery timestamp must be valid.",
+        );
+    }
+
+    return prisma.$transaction(async (transaction) => {
+        // Only recover a RUNNING submission whose lease has expired.
+        const recoveryResult =
+            await transaction.challengeSubmission.updateMany({
+                where: {
+                    id: input.submissionId,
+                    status: "RUNNING",
+                    leaseExpiresAt: {
+                        lte: input.now,
+                    },
+                },
+                data: {
+                    status: "QUEUED",
+                    startedAt: null,
+                    leaseOwner: null,
+                    leaseExpiresAt: null,
+                    heartbeatAt: null,
+                },
+            });
+
+        if (recoveryResult.count !== 1) {
+            return null;
+        }
+
+        // Re-arm the existing one-to-one outbox event.
+        const outboxResult =
+            await transaction.evaluationOutbox.updateMany({
+                where: {
+                    submissionId: input.submissionId,
+                },
+                data: {
+                    dispatchedAt: null,
+                },
+            });
+
+        // Missing outbox means the persistence invariant is broken.
+        // Throwing rolls back the submission recovery as well.
+        if (outboxResult.count !== 1) {
+            throw new Error(
+                "Evaluation outbox event missing during submission recovery.",
+            );
+        }
+
+        return transaction.challengeSubmission.findUnique({
+            where: {
+                id: input.submissionId,
+            },
+            select: workerSubmissionSelect,
+        });
+    });
+}
