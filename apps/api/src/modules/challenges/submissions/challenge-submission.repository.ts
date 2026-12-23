@@ -539,3 +539,71 @@ export async function claimPendingOutboxEvent(
         });
     });
 }
+
+interface MarkOutboxEventDispatchedInput {
+    eventId: string;
+    workerId: string;
+    now: Date;
+}
+
+const dispatchedOutboxEventSelect = {
+    id: true,
+    submissionId: true,
+    dispatchedAt: true,
+    attemptCount: true,
+    lastError: true,
+    leaseOwner: true,
+    leaseExpiresAt: true,
+} satisfies Prisma.EvaluationOutboxSelect;
+
+export async function markOutboxEventDispatched(
+    input: MarkOutboxEventDispatchedInput,
+) {
+    if (!input.eventId.trim()) {
+        throw new TypeError("Outbox event ID cannot be empty.");
+    }
+
+    if (!input.workerId.trim()) {
+        throw new TypeError("Dispatcher ID cannot be empty.");
+    }
+
+    if (Number.isNaN(input.now.getTime())) {
+        throw new RangeError(
+            "Dispatch completion timestamp must be valid.",
+        );
+    }
+
+    // Only the current dispatcher with an active lease
+    // can acknowledge an undispatched event.
+    const updateResult =
+        await prisma.evaluationOutbox.updateMany({
+            where: {
+                id: input.eventId,
+                dispatchedAt: null,
+                leaseOwner: input.workerId,
+                leaseExpiresAt: {
+                    gt: input.now,
+                },
+            },
+            data: {
+                dispatchedAt: input.now,
+                attemptCount: {
+                    increment: 1,
+                },
+                lastError: null,
+                leaseOwner: null,
+                leaseExpiresAt: null,
+            },
+        });
+
+    if (updateResult.count !== 1) {
+        return null;
+    }
+
+    return prisma.evaluationOutbox.findUnique({
+        where: {
+            id: input.eventId,
+        },
+        select: dispatchedOutboxEventSelect,
+    });
+}
