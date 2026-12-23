@@ -1,0 +1,136 @@
+import { createHash } from "node:crypto";
+
+import { Prisma } from "../../../../generated/prisma/client.js";
+import prisma from "../../../lib/prisma.js";
+import { AppError } from "../../../common/errors/app-error.js";
+
+import type { Challenge } from "../content/challenge.schema.js";
+
+interface CreateChallengeSubmissionInput {
+    userId: string;
+    challengeId: string;
+    idempotencyKey: string;
+    contentVersion: string;
+    language: Challenge["language"];
+    sourceCode: string;
+}
+
+const EVALUATION_EVENT_TYPE = "CHALLENGE_EVALUATION_REQUESTED";
+
+const submissionSelect = {
+    id: true,
+    challengeId: true,
+    contentVersion: true,
+    requestHash: true,
+    status: true,
+    failureReason: true,
+    resultSummary: true,
+    createdAt: true,
+} satisfies Prisma.ChallengeSubmissionSelect;
+
+function createRequestHash(
+    input: CreateChallengeSubmissionInput,
+): string {
+    const canonicalPayload = JSON.stringify({
+        challengeId: input.challengeId,
+        contentVersion: input.contentVersion,
+        language: input.language,
+        sourceCode: input.sourceCode,
+    });
+
+    return createHash("sha256")
+        .update(canonicalPayload, "utf8")
+        .digest("hex");
+}
+
+function resolveExistingSubmission(
+    existing: Prisma.ChallengeSubmissionGetPayload<{
+        select: typeof submissionSelect;
+    }>,
+    requestHash: string,
+) {
+    if (existing.requestHash !== requestHash) {
+        throw new AppError(
+            409,
+            "IDEMPOTENCY_KEY_REUSED",
+            "This idempotency key has already been used with a different submission payload.",
+        );
+    }
+
+    return existing;
+}
+
+export async function createChallengeSubmission(
+    input: CreateChallengeSubmissionInput,
+) {
+    const requestHash = createRequestHash(input);
+
+    const uniqueWhere = {
+        userId_idempotencyKey: {
+            userId: input.userId,
+            idempotencyKey: input.idempotencyKey,
+        },
+    };
+
+    // First check: return an existing matching submission.
+    const existing = await prisma.challengeSubmission.findUnique({
+        where: uniqueWhere,
+        select: submissionSelect,
+    });
+
+    if (existing) {
+        return resolveExistingSubmission(existing, requestHash);
+    }
+
+    try {
+        // Submission and outbox event must commit atomically.
+        return await prisma.$transaction(async (transaction) => {
+            const submission =
+                await transaction.challengeSubmission.create({
+                    data: {
+                        userId: input.userId,
+                        challengeId: input.challengeId,
+                        idempotencyKey: input.idempotencyKey,
+                        requestHash,
+                        contentVersion: input.contentVersion,
+                        sourceCode: input.sourceCode,
+                        status: "QUEUED",
+                    },
+                    select: submissionSelect,
+                });
+
+            await transaction.evaluationOutbox.create({
+                data: {
+                    submissionId: submission.id,
+                    eventType: EVALUATION_EVENT_TYPE,
+                    payload: {
+                        submissionId: submission.id,
+                    },
+                },
+            });
+
+            return submission;
+        });
+    } catch (error: unknown) {
+        // Handle concurrent requests that race on the unique key.
+        if (
+            error instanceof Prisma.PrismaClientKnownRequestError &&
+            error.code === "P2002"
+        ) {
+            const concurrentSubmission =
+                await prisma.challengeSubmission.findUnique({
+                    where: uniqueWhere,
+                    select: submissionSelect,
+                });
+
+            if (concurrentSubmission) {
+                return resolveExistingSubmission(
+                    concurrentSubmission,
+                    requestHash,
+                );
+            }
+        }
+
+        throw error;
+    }
+}
