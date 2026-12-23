@@ -591,6 +591,32 @@ Example response:
 }
 ```
 
+### Retrieve submission status
+
+`GET /api/v1/challenges/submissions/:submissionId`
+
+Authentication is required.
+
+The server must derive the learner identity from the access token
+and return a submission only when it belongs to that learner.
+
+Example response:
+
+```json
+{
+  "success": true,
+  "data": {
+    "id": "submission-uuid",
+    "challengeId": "html-first-heading",
+    "contentVersion": "1.0.0",
+    "status": "QUEUED",
+    "failureReason": null,
+    "createdAt": "2026-12-23T10:00:00.000Z",
+    "startedAt": null,
+    "completedAt": null
+  }
+}
+
 **Submission Idempotency Rules**
 
 - The client must provide an `idempotencyKey` for every formal submission.
