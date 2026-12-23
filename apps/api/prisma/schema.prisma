@@ -34,10 +34,10 @@ model User {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  profile             UserProfile?
-  settings            UserSettings?
-  refreshTokens       RefreshToken[]
-  passwordResetTokens PasswordResetToken[]
+  profile              UserProfile?
+  settings             UserSettings?
+  refreshTokens        RefreshToken[]
+  passwordResetTokens  PasswordResetToken[]
   challengeSubmissions ChallengeSubmission[]
 
   @@map("users")
@@ -108,27 +108,27 @@ model PasswordResetToken {
 }
 
 model ChallengeSubmission {
-  id             String                          @id @default(uuid()) @db.Uuid
-  userId         String                          @db.Uuid
+  id             String @id @default(uuid()) @db.Uuid
+  userId         String @db.Uuid
   challengeId    String
   idempotencyKey String
-  requestHash    String                          @db.Char(64)
+  requestHash    String @db.Char(64)
   contentVersion String
-  sourceCode     String                          @db.Text
+  sourceCode     String @db.Text
 
-  status         ChallengeEvaluationStatus       @default(QUEUED)
-  failureReason  ChallengeEvaluationFailureReason?
-  resultSummary  Json?                           @db.JsonB
+  status        ChallengeEvaluationStatus         @default(QUEUED)
+  failureReason ChallengeEvaluationFailureReason?
+  resultSummary Json?                             @db.JsonB
 
-  createdAt      DateTime                        @default(now())
-  startedAt      DateTime?
-  completedAt    DateTime?
+  createdAt   DateTime  @default(now())
+  startedAt   DateTime?
+  completedAt DateTime?
 
   leaseOwner     String?
   leaseExpiresAt DateTime?
   heartbeatAt    DateTime?
 
-  user           User                            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
   evaluationOutbox EvaluationOutbox?
 
   @@unique([userId, idempotencyKey])
@@ -138,18 +138,22 @@ model ChallengeSubmission {
 }
 
 model EvaluationOutbox {
-  id           String    @id @default(uuid()) @db.Uuid
-  submissionId String    @unique @db.Uuid
+  id           String @id @default(uuid()) @db.Uuid
+  submissionId String @unique @db.Uuid
   eventType    String
-  payload      Json      @db.JsonB
+  payload      Json   @db.JsonB
 
   createdAt    DateTime  @default(now())
   dispatchedAt DateTime?
   attemptCount Int       @default(0)
   lastError    String?   @db.Text
 
-  submission   ChallengeSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  // Dispatcher lease
+  leaseOwner     String?
+  leaseExpiresAt DateTime?
 
-  @@index([dispatchedAt, createdAt])
+  submission ChallengeSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([dispatchedAt, leaseExpiresAt, createdAt])
   @@map("evaluation_outbox")
 }
