@@ -7,6 +7,25 @@ datasource db {
   provider = "postgresql"
 }
 
+// Enums
+
+enum ChallengeEvaluationStatus {
+  QUEUED
+  RUNNING
+  PASSED
+  FAILED
+  SYSTEM_ERROR
+}
+
+enum ChallengeEvaluationFailureReason {
+  COMPILE_ERROR
+  RUNTIME_ERROR
+  TIMEOUT
+  RESOURCE_LIMIT
+}
+
+// Models
+
 model User {
   id              String   @id @default(uuid()) @db.Uuid
   email           String   @db.VarChar(320)
@@ -19,6 +38,7 @@ model User {
   settings            UserSettings?
   refreshTokens       RefreshToken[]
   passwordResetTokens PasswordResetToken[]
+  challengeSubmissions ChallengeSubmission[]
 
   @@map("users")
 }
@@ -85,4 +105,51 @@ model PasswordResetToken {
   @@index([userId, consumedAt])
   @@index([expiresAt])
   @@map("password_reset_tokens")
+}
+
+model ChallengeSubmission {
+  id             String                          @id @default(uuid()) @db.Uuid
+  userId         String                          @db.Uuid
+  challengeId    String
+  idempotencyKey String
+  requestHash    String                          @db.Char(64)
+  contentVersion String
+  sourceCode     String                          @db.Text
+
+  status         ChallengeEvaluationStatus       @default(QUEUED)
+  failureReason  ChallengeEvaluationFailureReason?
+  resultSummary  Json?                           @db.JsonB
+
+  createdAt      DateTime                        @default(now())
+  startedAt      DateTime?
+  completedAt    DateTime?
+
+  leaseOwner     String?
+  leaseExpiresAt DateTime?
+  heartbeatAt    DateTime?
+
+  user           User                            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  evaluationOutbox EvaluationOutbox?
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([status, leaseExpiresAt])
+  @@map("challenge_submissions")
+}
+
+model EvaluationOutbox {
+  id           String    @id @default(uuid()) @db.Uuid
+  submissionId String    @unique @db.Uuid
+  eventType    String
+  payload      Json      @db.JsonB
+
+  createdAt    DateTime  @default(now())
+  dispatchedAt DateTime?
+  attemptCount Int       @default(0)
+  lastError    String?   @db.Text
+
+  submission   ChallengeSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+
+  @@index([dispatchedAt, createdAt])
+  @@map("evaluation_outbox")
 }
