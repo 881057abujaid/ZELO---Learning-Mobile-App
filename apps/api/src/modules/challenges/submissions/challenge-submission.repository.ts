@@ -36,6 +36,22 @@ const submissionSelect = {
     createdAt: true,
 } satisfies Prisma.ChallengeSubmissionSelect;
 
+interface GetChallengeSubmissionStatusInput {
+    submissionId: string;
+    userId: string;
+}
+
+const submissionStatusSelect = {
+    id: true,
+    challengeId: true,
+    contentVersion: true,
+    status: true,
+    failureReason: true,
+    createdAt: true,
+    startedAt: true,
+    completedAt: true,
+} satisfies Prisma.ChallengeSubmissionSelect;
+
 function createRequestHash(
     input: CreateChallengeSubmissionInput,
 ): string {
@@ -141,6 +157,30 @@ export async function createChallengeSubmission(
 
         throw error;
     }
+}
+
+export async function getChallengeSubmissionStatus(
+    input: GetChallengeSubmissionStatusInput,
+) {
+    if (!input.submissionId.trim()) {
+        throw new TypeError(
+            "Submission ID cannot be empty.",
+        );
+    }
+
+    if (!input.userId.trim()) {
+        throw new TypeError(
+            "User ID cannot be empty.",
+        );
+    }
+
+    return prisma.challengeSubmission.findFirst({
+        where: {
+            id: input.submissionId,
+            userId: input.userId,
+        },
+        select: submissionStatusSelect,
+    });
 }
 
 interface ClaimQueuedSubmissionInput {
