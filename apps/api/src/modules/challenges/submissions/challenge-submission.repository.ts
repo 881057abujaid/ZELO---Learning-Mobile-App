@@ -5,6 +5,14 @@ import prisma from "../../../lib/prisma.js";
 import { AppError } from "../../../common/errors/app-error.js";
 
 import type { Challenge } from "../content/challenge.schema.js";
+import {
+    evaluationResultSchema,
+    type EvaluationResult,
+} from "../evaluation/evaluation-result.schema.js";
+
+import {
+    isEvaluationTransitionAllowed,
+} from "../evaluation/evaluation-lifecycle.js";
 
 interface CreateChallengeSubmissionInput {
     userId: string;
@@ -325,5 +333,97 @@ export async function recoverExpiredChallengeSubmission(
             },
             select: workerSubmissionSelect,
         });
+    });
+}
+
+interface PersistEvaluationResultInput {
+    submissionId: string;
+    workerId: string;
+    now: Date;
+    result: EvaluationResult;
+    resultSummary: Prisma.InputJsonValue;
+}
+
+const evaluationResultSelect = {
+    id: true,
+    status: true,
+    failureReason: true,
+    resultSummary: true,
+    startedAt: true,
+    completedAt: true,
+} satisfies Prisma.ChallengeSubmissionSelect;
+
+export async function persistChallengeEvaluationResult(
+    input: PersistEvaluationResultInput,
+) {
+    if (!input.workerId.trim()) {
+        throw new TypeError("Worker ID cannot be empty.");
+    }
+
+    if (Number.isNaN(input.now.getTime())) {
+        throw new RangeError(
+            "Evaluation completion timestamp must be valid.",
+        );
+    }
+
+    const parsedResult = evaluationResultSchema.parse(
+        input.result,
+    );
+
+    if (
+        parsedResult.status !== "PASSED" &&
+        parsedResult.status !== "FAILED" &&
+        parsedResult.status !== "SYSTEM_ERROR"
+    ) {
+        throw new TypeError(
+            "Only terminal evaluation results can be persisted.",
+        );
+    }
+
+    if (
+        !isEvaluationTransitionAllowed(
+            "RUNNING",
+            parsedResult.status,
+            "trusted_evaluator",
+        )
+    ) {
+        throw new Error(
+            "Evaluation lifecycle transition is not allowed.",
+        );
+    }
+
+    // Atomically verify worker ownership and active lease.
+    const updateResult =
+        await prisma.challengeSubmission.updateMany({
+            where: {
+                id: input.submissionId,
+                status: "RUNNING",
+                leaseOwner: input.workerId,
+                leaseExpiresAt: {
+                    gt: input.now,
+                },
+            },
+            data: {
+                status: parsedResult.status,
+                failureReason: parsedResult.failureReason,
+                resultSummary: input.resultSummary,
+                completedAt: input.now,
+
+                // Release the worker lease after terminal completion.
+                leaseOwner: null,
+                leaseExpiresAt: null,
+                heartbeatAt: null,
+            },
+        });
+
+    if (updateResult.count !== 1) {
+        return null;
+    }
+
+    return prisma.challengeSubmission.findUnique({
+        where: {
+            id: input.submissionId,
+        },
+        select: evaluationResultSelect,
     });
 }
