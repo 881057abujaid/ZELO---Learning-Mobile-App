@@ -201,3 +201,63 @@ export async function claimQueuedChallengeSubmission(
         select: workerSubmissionSelect,
     });
 }
+
+interface HeartbeatChallengeSubmissionInput {
+    submissionId: string;
+    workerId: string;
+    leaseDurationMs: number;
+    now: Date;
+}
+
+export async function heartbeatChallengeSubmission(
+    input: HeartbeatChallengeSubmissionInput,
+) {
+    if (!input.workerId.trim()) {
+        throw new TypeError("Worker ID cannot be empty.");
+    }
+
+    if (
+        !Number.isSafeInteger(input.leaseDurationMs) ||
+        input.leaseDurationMs <= 0
+    ) {
+        throw new RangeError(
+            "Lease duration must be a positive safe integer.",
+        );
+    }
+
+    if (Number.isNaN(input.now.getTime())) {
+        throw new RangeError("Heartbeat timestamp must be valid.");
+    }
+
+    const leaseExpiresAt = new Date(
+        input.now.getTime() + input.leaseDurationMs,
+    );
+
+    // Renew only an active lease owned by this worker.
+    const heartbeatResult =
+        await prisma.challengeSubmission.updateMany({
+            where: {
+                id: input.submissionId,
+                status: "RUNNING",
+                leaseOwner: input.workerId,
+                leaseExpiresAt: {
+                    gt: input.now,
+                },
+            },
+            data: {
+                heartbeatAt: input.now,
+                leaseExpiresAt,
+            },
+        });
+
+    if (heartbeatResult.count !== 1) {
+        return null;
+    }
+
+    return prisma.challengeSubmission.findUnique({
+        where: {
+            id: input.submissionId,
+        },
+        select: workerSubmissionSelect,
+    });
+}
