@@ -1,6 +1,6 @@
 # ZELO 2.0 — BACKEND_ARCHITECTURE.md
 
-**Version:** 2.3
+**Version:** 2.4
 **Status:** Draft
 **Module:** Backend Architecture & API Contracts
 **Priority:** MVP — Must Have
@@ -268,28 +268,59 @@ Challenge availability and completion must never be determined solely by client-
 
 ### Submission contract
 
-A submission request may include:
+A formal submission request includes:
 
-* Challenge ID.
-* Supported language.
-* Learner code or files allowed by that challenge.
-* Content version.
-* An idempotency key where needed.
+- Client-generated `idempotencyKey`.
+- Supported language.
+- Exact learner `sourceCode`.
+- Challenge content version, where required by the challenge contract.
+
+The challenge ID is supplied through the route.
+
+The server generates the authoritative `submissionId`.
+
+Enforce unique `(userId, idempotencyKey)`.
+
+Compute a SHA-256 `requestHash` from a deterministic canonical payload containing:
+
+- Challenge ID.
+- Challenge content version.
+- Language.
+- Exact sourceCode.
+
+Same key and same hash returns the existing submission.
+
+Same key and different hash returns HTTP 409.
+
+An intentional retry uses a new idempotency key.
 
 The client must not provide trusted test results or dictate that the challenge passed.
 
 ### Server behaviour
 
-1. Authenticate the learner.
-2. Validate the challenge and submission format.
-3. Verify access and request limits.
-4. Dispatch execution to the appropriate isolated runner.
-5. Apply execution time and resource limits.
-6. Store the evaluation outcome as appropriate.
-7. Update completion and reward eligibility through authoritative rules.
-8. Return the result with a clear status.
+1. Authenticate the learner and derive user identity from the validated session.
+2. Validate the challenge, content version, sourceCode and request limits.
+3. Compute the canonical SHA-256 requestHash and resolve the learner-scoped idempotency key.
+4. In one database transaction, create the ChallengeSubmission in QUEUED state and its evaluation-dispatch outbox event.
+5. Commit the transaction before any queue handoff.
+6. The outbox dispatcher forwards committed events to the selected provider-agnostic queue.
+7. A worker claims the job using a lease, records its ownership and heartbeat, then transitions the submission to RUNNING.
+8. Dispatch the exact persisted sourceCode snapshot to the isolated CodeRunner and apply execution limits.
+9. Persist the trusted evaluation result as PASSED, FAILED or SYSTEM_ERROR.
+10. Recover abandoned work when a worker lease expires.
+11. Ensure dispatch and worker processing are idempotent.
+12. Update completion and reward eligibility only through authoritative rules after a persisted trusted passing result.
+13. Return the server-generated submissionId and current status.
 
-Execution errors must remain distinguishable from failed solutions. Long-running execution should not block the main API process indefinitely.
+The ChallengeSubmission and outbox event must be committed atomically.
+
+External queue or code execution calls must not occur while holding the database transaction open.
+
+Same-key/same-payload retries return the existing submission.
+
+Same-key/different-payload retries return HTTP 409.
+
+Exact lease and heartbeat timings are implementation parameters to be selected and tested.
 
 ## 9. Rewards and XP APIs
 

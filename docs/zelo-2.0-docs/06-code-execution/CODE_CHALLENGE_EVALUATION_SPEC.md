@@ -1,7 +1,7 @@
 # ZELO 2.0 — Code Challenge Evaluation & Test Case Specification
 
 **File:** `CODE_CHALLENGE_EVALUATION_SPEC.md`
-**Version:** 3.7
+**Version:** 3.8
 **Status:** Draft — Pending Approval
 **Product:** ZELO — Learn. Practice. Build.
 
@@ -439,13 +439,22 @@ Formal challenge submissions must use asynchronous evaluation.
 5. The evaluation finishes with PASSED, FAILED or SYSTEM_ERROR.
 6. The client retrieves the current status using the submission identifier.
 
-Every formal submission must have a stable unique submission identity.
+Every formal submission uses a client-generated `idempotencyKey` and a server-generated `submissionId`.
 
-A retry of the same request must not create a duplicate evaluation attempt. An intentional new attempt must use a new submission identity.
+- Enforce unique `(userId, idempotencyKey)`.
+- The server computes and persists a SHA-256 `requestHash` from a deterministic canonical payload containing challenge ID, challenge content version, language and exact submitted sourceCode.
+- Same learner, same key and same request hash returns the existing submission without creating a duplicate attempt.
+- Same learner and same key with a different request hash returns HTTP `409 Conflict`.
+- An intentional new attempt uses a new idempotency key.
+- The ChallengeSubmission record and its evaluation-dispatch outbox event are created in the same database transaction.
+- The outbox dispatcher forwards committed events to a provider-agnostic queue. Queue technology remains deferred.
+- Worker dispatch and processing must be idempotent.
+- Workers claim jobs using a lease and maintain ownership through heartbeats.
+- Expired or abandoned claims must be recoverable after a worker crash.
+- Exact lease duration, heartbeat cadence and recovery thresholds are implementation parameters to be selected and tested.
+- The system must prevent repeated status retrieval or repeated result processing from issuing duplicate rewards.
 
-The system must prevent repeated status retrieval or repeated result processing from issuing duplicate rewards.
-
-Queue technology, worker recovery strategy, polling intervals and retry backoff remain implementation details to be defined.
+Polling intervals and retry backoff remain implementation details to be defined.
 
 ---
 
@@ -468,6 +477,10 @@ Store only the code and result information needed for learning functionality, de
 - Preserve separate records for separate attempts.
 - Store only the information required for learning functionality and approved operational needs.
 - Submission retention duration remains TBD and must follow an approved privacy and data-retention policy.
+- Persist the learner-scoped idempotencyKey and canonical SHA-256 requestHash.
+- Keep the submitted sourceCode snapshot on the submission record; outbox events carry only minimal dispatch metadata.
+- Create the submission and outbox event atomically.
+- Track worker lease ownership, lease expiry and heartbeat state so abandoned work can be recovered.
 
 ### Reward rules
 

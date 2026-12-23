@@ -1,7 +1,7 @@
 # ZELO 2.0 — Technical Decisions & Architecture Decision Records
 
 **File:** `TECHNICAL_DECISIONS.md`
-**Version:** 3.2
+**Version:** 3.3
 **Status:** Draft — Decisions Pending Approval
 **Product:** ZELO — Learn. Practice. Build.
 
@@ -453,6 +453,68 @@ ZELO must use a provider-agnostic isolated CodeRunner abstraction.
 The actual execution provider remains deferred.
 
 **Rationale:** Maintain execution security and allow the runner provider to change without redesigning the challenge evaluation domain.
+
+## TD-21 — Submission Idempotency Identity
+
+**Status:** Accepted
+
+- The client generates an `idempotencyKey` for each intentional formal submission.
+- The server generates the authoritative `submissionId`.
+- Enforce a unique constraint on `(userId, idempotencyKey)`.
+- Repeating the same key with the same canonical request payload returns the existing submission.
+- Reusing the same key with a different payload returns HTTP `409 Conflict`.
+- An intentional retry uses a new idempotency key and creates a new submission attempt.
+
+**Rationale:** Keep client retries safe while preserving distinct learner attempts.
+
+---
+
+## TD-22 — Canonical Submission Request Hash
+
+**Status:** Accepted
+
+The server computes and persists a SHA-256 `requestHash` from a canonical submission request payload.
+
+The hash verifies that a repeated idempotency key carries the same request.
+
+Canonicalization must be deterministic and include:
+
+- Challenge ID
+- Challenge content version
+- Language
+- Exact submitted sourceCode
+
+**Rationale:** Prevent ambiguous or conflicting reuse of an idempotency key.
+
+---
+
+## TD-23 — Transactional Outbox for Evaluation Dispatch
+
+**Status:** Accepted
+
+The ChallengeSubmission record and its evaluation-dispatch outbox event must be created in the same database transaction.
+
+- An outbox dispatcher forwards committed events to the selected queue.
+- Queue technology remains provider-agnostic and deferred.
+- Worker processing must be idempotent.
+
+**Rationale:** Avoid persisting a QUEUED submission without a durable dispatch event, or dispatching work for a transaction that later rolls back.
+
+---
+
+## TD-24 — Worker Lease, Heartbeat and Recovery
+
+**Status:** Accepted
+
+Workers claim evaluation jobs using a lease and maintain ownership through heartbeats.
+
+Abandoned jobs must be recoverable after a worker crash or lost lease.
+
+Exact lease duration, heartbeat cadence and recovery thresholds are implementation parameters and must be selected and tested before production use.
+
+**Rationale:** Recover asynchronous evaluations without permanently stranding submissions or allowing concurrent workers to process the same active claim.
+
+---
 
 ---
 

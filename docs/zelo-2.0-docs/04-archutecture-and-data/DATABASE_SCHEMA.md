@@ -1,6 +1,6 @@
 # ZELO 2.0 — DATABASE_SCHEMA.md
 
-**Version:** 2.4
+**Version:** 2.5
 **Status:** Draft
 **Module:** Database Schema & Entity Relationships
 **Priority:** MVP — Must Have
@@ -362,21 +362,26 @@ If multiple files are supported later, the data model can evolve to represent fi
 
 ### 5.2 Challenge Submission
 
-Records an evaluation attempt.
+Records a formal coding challenge evaluation attempt.
 
-| Field            | Purpose                                            |
-| ---------------- | -------------------------------------------------- |
-| `id`             | Submission identifier                              |
-| `userId`         | Learner reference                                  |
-| `challengeId`    | Challenge reference                                |
-| `contentVersion` | Evaluated challenge version                        |
-| `sourceCode`     | Exact snapshot of the learner's submitted code |
-| `status`         | QUEUED, RUNNING, PASSED, FAILED or SYSTEM_ERROR |
-| `failureReason`  | Nullable technical failure reason |
-| `resultSummary`  | Learner-safe result                                |
-| `createdAt`      | Submission timestamp                               |
-| `startedAt`      | Evaluation completion timestamp, nullable |
-| `completedAt`    | Evaluation completion timestamp, nullable          |
+| Field | Purpose |
+|---|---|
+| `id` | Server-generated submission identifier |
+| `userId` | Learner reference |
+| `challengeId` | Challenge reference |
+| `idempotencyKey` | Client-generated key, unique per learner |
+| `requestHash` | SHA-256 hash of canonical submission request |
+| `contentVersion` | Evaluated challenge version |
+| `sourceCode` | Exact snapshot of learner's submitted code |
+| `status` | QUEUED, RUNNING, PASSED, FAILED or SYSTEM_ERROR |
+| `failureReason` | Nullable technical failure reason |
+| `resultSummary` | Learner-safe result |
+| `createdAt` | Submission timestamp |
+| `startedAt` | Evaluation start timestamp, nullable |
+| `completedAt` | Evaluation completion timestamp, nullable |
+| `leaseOwner` | Current worker claim identity, nullable |
+| `leaseExpiresAt` | Current claim expiry, nullable |
+| `heartbeatAt` | Most recent worker heartbeat, nullable |
 
 ### Submission Persistence Rules
 
@@ -389,10 +394,42 @@ Records an evaluation attempt.
 - Hidden tests, private evaluator configuration and sensitive runner output must never be exposed to learners.
 - Submission retention duration remains subject to an explicitly approved privacy and data-retention policy.
 - A submission result alone must not automatically grant XP or establish lesson completion. The trusted progress and reward workflow must confirm the result.
+- Enforce a unique constraint on `(userId, idempotencyKey)`.
+- Compute and persist a SHA-256 request hash from a deterministic canonical payload.
+- Same key and same hash returns the existing submission.
+- Same key and different hash is rejected with HTTP 409.
+- Intentional retries use a new idempotency key.
+- Worker ownership uses a lease and heartbeat.
+- Expired claims are eligible for recovery.
+- Exact lease and heartbeat timings are implementation parameters.
 
 Submission records should not expose hidden tests, private reference solutions, sensitive runner output or internal infrastructure details.
 
 The evaluator must have a separate trusted configuration boundary. Do not return all evaluator data merely because a challenge record exists.
+
+### 5.3 Evaluation Outbox Event
+
+A durable outbox record represents the request to dispatch a formal submission for asynchronous evaluation.
+
+| Field | Purpose |
+|---|---|
+| `id` | Outbox event identifier |
+| `eventType` | Evaluation dispatch event type |
+| `submissionId` | Related ChallengeSubmission |
+| `payload` | Minimal dispatch metadata; sourceCode remains in ChallengeSubmission |
+| `createdAt` | Event creation timestamp |
+| `dispatchedAt` | Successful queue handoff timestamp, nullable |
+| `attemptCount` | Number of dispatch attempts |
+| `lastError` | Sanitized operational error, nullable |
+
+**Outbox integrity rules:**
+
+- Create the ChallengeSubmission and its outbox event in the same database transaction.
+- Do not dispatch an event before that transaction commits.
+- The dispatcher may retry delivery.
+- Dispatch and worker consumption must be idempotent.
+- Queue provider and queue-specific payload remain implementation-independent.
+- The outbox event must not duplicate learner source code or hidden evaluator configuration.
 
 ## 6. XP Reward Ledger
 
@@ -469,6 +506,7 @@ Do not create separate tables for every possible quest category unless the imple
 | User → XP Reward                       | One-to-many |
 | Quest Definition → User Quest Progress | One-to-many |
 | User → User Quest Progress             | One-to-many |
+| Challenge Submission → Evaluation Outbox Event | One-to-one |
 
 Prerequisites may require explicit relationship tables when a lesson or world can depend on multiple other lessons or worlds.
 
@@ -489,6 +527,16 @@ The reward ledger must enforce idempotency. Repeated requests must return the ex
 ### Coding challenge completion
 
 A passed result must be tied to a valid evaluation and the correct learner and challenge version.
+
+External code execution must not hold a database transaction open for the duration of execution.
+
+Create the ChallengeSubmission and evaluation outbox event atomically in one database transaction.
+
+Dispatch the committed outbox event outside that transaction.
+
+Worker claims must use leases and heartbeats, and expired claims must be recoverable.
+
+Worker processing and dispatch retries must be idempotent.
 
 ### Quest progress
 

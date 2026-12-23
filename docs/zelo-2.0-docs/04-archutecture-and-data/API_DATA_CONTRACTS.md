@@ -2,7 +2,7 @@
 
 **Document ID:** ZELO-API-043
 **Filename:** `API_DATA_CONTRACTS.md`
-**Version:** 4.3
+**Version:** 4.4
 **Status:** Draft — Proposed Contracts
 **Related Documents:** Backend Architecture, Database Schema, Authentication & Security, Lesson Player State Machine, Code Challenge Evaluation
 
@@ -571,7 +571,8 @@ Example request:
 
 ```json
 {
-  "submissionId": "unique-submission-id",
+  "idempotencyKey": "client-generated-unique-key",
+  "contentVersion": "challenge-content-version",
   "sourceCode": "<h1>Hello, ZELO!</h1>",
   "language": "html"
 }
@@ -583,12 +584,24 @@ Example response:
 {
   "success": true,
   "data": {
-    "submissionId": "unique-submission-id",
+    "submissionId": "server-generated-submission-id",
     "status": "QUEUED",
     "failureReason": null
   }
 }
 ```
+
+**Submission Idempotency Rules**
+
+- The client must provide an `idempotencyKey` for every formal submission.
+- The server generates the authoritative `submissionId`.
+- The idempotency key must be unique per authenticated user. Enforce a unique constraint on `(userId, idempotencyKey)`.
+- The server computes a SHA-256 `requestHash` from a deterministic canonical payload containing the challenge ID, challenge content version, language and exact submitted sourceCode.
+- If the same user submits the same idempotency key with the same request hash, return the existing submission without creating another evaluation attempt.
+- If the same user reuses an idempotency key with a different request hash, return HTTP `409 Conflict`.
+- An intentional new submission attempt must use a new idempotency key.
+- Persist both the idempotency key and request hash with the submission.
+- A successfully created asynchronous submission returns HTTP `202 Accepted`.
 
 The formal submission endpoint returns HTTP 202 Accepted with the persistent submission identifier and QUEUED status. The client retrieves subsequent evaluation states through the submission status endpoint.
 
