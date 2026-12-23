@@ -427,3 +427,115 @@ export async function persistChallengeEvaluationResult(
         select: evaluationResultSelect,
     });
 }
+
+interface ClaimPendingOutboxEventInput {
+    workerId: string;
+    leaseDurationMs: number;
+    now: Date;
+}
+
+const outboxEventSelect = {
+    id: true,
+    submissionId: true,
+    eventType: true,
+    payload: true,
+    createdAt: true,
+    attemptCount: true,
+    leaseOwner: true,
+    leaseExpiresAt: true,
+} satisfies Prisma.EvaluationOutboxSelect;
+
+export async function claimPendingOutboxEvent(
+    input: ClaimPendingOutboxEventInput,
+) {
+    if (!input.workerId.trim()) {
+        throw new TypeError("Dispatcher ID cannot be empty.");
+    }
+
+    if (
+        !Number.isSafeInteger(input.leaseDurationMs) ||
+        input.leaseDurationMs <= 0
+    ) {
+        throw new RangeError(
+            "Lease duration must be a positive safe integer.",
+        );
+    }
+
+    if (Number.isNaN(input.now.getTime())) {
+        throw new RangeError(
+            "Claim timestamp must be valid.",
+        );
+    }
+
+    const leaseExpiresAt = new Date(
+        input.now.getTime() + input.leaseDurationMs,
+    );
+
+    return prisma.$transaction(async (transaction) => {
+        const pendingEvent =
+            await transaction.evaluationOutbox.findFirst({
+                where: {
+                    dispatchedAt: null,
+                    OR: [
+                        {
+                            leaseOwner: null,
+                        },
+                        {
+                            leaseExpiresAt: {
+                                lte: input.now,
+                            },
+                        },
+                    ],
+                },
+                orderBy: [
+                    {
+                        createdAt: "asc",
+                    },
+                    {
+                        id: "asc",
+                    },
+                ],
+                select: {
+                    id: true,
+                },
+            });
+
+        if (!pendingEvent) {
+            return null;
+        }
+
+        // Compare-and-set protects against concurrent dispatchers.
+        const claimResult =
+            await transaction.evaluationOutbox.updateMany({
+                where: {
+                    id: pendingEvent.id,
+                    dispatchedAt: null,
+                    OR: [
+                        {
+                            leaseOwner: null,
+                        },
+                        {
+                            leaseExpiresAt: {
+                                lte: input.now,
+                            },
+                        },
+                    ],
+                },
+                data: {
+                    leaseOwner: input.workerId,
+                    leaseExpiresAt,
+                },
+            });
+
+        if (claimResult.count !== 1) {
+            return null;
+        }
+
+        return transaction.evaluationOutbox.findUnique({
+            where: {
+                id: pendingEvent.id,
+            },
+            select: outboxEventSelect,
+        });
+    });
+}
