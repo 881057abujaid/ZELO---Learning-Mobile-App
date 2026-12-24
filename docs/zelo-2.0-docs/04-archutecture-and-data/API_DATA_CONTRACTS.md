@@ -520,6 +520,28 @@ Returns the prompt, supported language or mode, starter code, instructions, and 
 
 It must not return hidden tests or private expected solutions.
 
+**Current MVP implementation:**
+
+The current challenge retrieval response exposes only the
+learner-facing fields supported by the approved challenge schema:
+
+- `id`
+- `title`
+- `instructions`
+- `language`
+- `difficulty`
+- `starterCode` (nullable)
+- `contentVersion`
+
+The current schema does not define a separate `prompt` field
+or a dedicated learner-safe constraints field. These fields
+are deferred to a separately reviewed schema enhancement.
+
+The API must not expose internal evaluation metadata, including
+expected behaviour, evaluation mode, test suite references,
+resource limits, completion criteria, runtime configuration,
+or authoring status.
+
 ### Save a draft
 
 `PUT /api/v1/challenges/:challengeId/draft`
