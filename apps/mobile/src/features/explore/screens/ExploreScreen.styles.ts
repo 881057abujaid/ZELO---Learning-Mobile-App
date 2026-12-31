@@ -165,4 +165,33 @@ export const exploreStyles = StyleSheet.create({
         justifyContent: "center",
         marginBottom: 1,
     },
+    stateContainer: {
+        minHeight: 220,
+        alignItems: "center",
+        justifyContent: "center",
+        paddingHorizontal: 24,
+        gap: 12,
+    },
+
+    stateText: {
+        fontFamily: typography.family.bodyMedium,
+        fontSize: 14,
+        lineHeight: 21,
+        color: colors.textSecondary,
+        textAlign: "center",
+    },
+
+    retryButton: {
+        paddingHorizontal: 22,
+        paddingVertical: 11,
+        borderRadius: radius.full,
+        backgroundColor: colors.primary,
+        marginTop: 4,
+    },
+
+    retryButtonText: {
+        fontFamily: typography.family.bodyBold,
+        fontSize: 13,
+        color: colors.white,
+    },
 });
